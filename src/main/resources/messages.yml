@@ -264,3 +264,6 @@ console:
   stack-report-header: "  tick 已卡 {ms} ms（這次卡頓第 {nth} 次擷取）  players={players}"
   stack-report-where: "  可能來源：{where}"
   stack-report-more: "    ...（還有 {count} 層）"
+  file-write-failed: "無法寫入 {file}：{reason}"
+  yaml-builtin-unreadable: "插件內建的 {file} 無法讀取：{reason}"
+  stack-capture-failed: "擷取主執行緒堆疊失敗：{reason}"

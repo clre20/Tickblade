@@ -61,7 +61,7 @@ public final class SpikeLog {
             }
             Files.writeString(file, sb, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException e) {
-            plugin.getLogger().warning("Cannot write spikes.log: " + e.getMessage());
+            plugin.getLogger().warning(clre20.tickBlade.config.ConsoleText.t("file-write-failed", "file", "spikes.log", "reason", e.getMessage()));
         }
     }
 }

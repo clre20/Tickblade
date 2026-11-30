@@ -19,6 +19,7 @@ public final class Messages {
 
     public void load(YamlConfiguration yaml, String prefix) {
         this.yaml = yaml;
+        ConsoleText.bind(yaml);
         this.prefix = prefix == null ? "" : prefix;
     }
 

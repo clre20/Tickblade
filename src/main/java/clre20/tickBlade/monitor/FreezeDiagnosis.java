@@ -288,7 +288,7 @@ public final class FreezeDiagnosis {
             for (String s : batch) sb.append(s);
             Files.writeString(file, sb, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException e) {
-            plugin.getLogger().warning("Cannot write freezes.log: " + e.getMessage());
+            plugin.getLogger().warning(clre20.tickBlade.config.ConsoleText.t("file-write-failed", "file", "freezes.log", "reason", e.getMessage()));
         }
     }
 

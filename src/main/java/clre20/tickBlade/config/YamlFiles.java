@@ -79,7 +79,7 @@ public final class YamlFiles {
                     StandardCopyOption.REPLACE_EXISTING);
             merged.save(file);
         } catch (IOException e) {
-            plugin.getLogger().warning("Cannot write " + name + ": " + e.getMessage());
+            plugin.getLogger().warning(ConsoleText.t("file-write-failed", "file", name, "reason", e.getMessage()));
         }
         merged.setDefaults(defaults);
         return new Loaded(merged, null, true);
@@ -93,7 +93,7 @@ public final class YamlFiles {
                 c.load(r);
             }
         } catch (IOException | InvalidConfigurationException e) {
-            plugin.getLogger().severe("Built-in " + name + " is broken: " + e.getMessage());
+            plugin.getLogger().severe(ConsoleText.t("yaml-builtin-unreadable", "file", name, "reason", e.getMessage()));
         }
         return c;
     }

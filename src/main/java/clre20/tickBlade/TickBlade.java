@@ -63,6 +63,7 @@ public final class TickBlade extends JavaPlugin implements Listener {
 
     @Override
     public void onEnable() {
+        clre20.tickBlade.config.ConsoleText.init(this);
         menuKey = new NamespacedKey(this, "menu");
         io = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "TickBlade-IO");

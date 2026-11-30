@@ -173,7 +173,7 @@ public final class StackCapture implements Listener {
             }
             if (s.stackEnabled) captureIfSlow(s, now);
         } catch (Throwable t) {
-            plugin.getLogger().warning("Stack capture failed: " + t);
+            plugin.getLogger().warning(clre20.tickBlade.config.ConsoleText.t("stack-capture-failed", "reason", t));
         } finally {
             rememberThreadTimes();
             lastCheckEnd = System.nanoTime();
@@ -370,7 +370,7 @@ public final class StackCapture implements Listener {
             for (String s : batch) sb.append(s);
             Files.writeString(file, sb, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException e) {
-            plugin.getLogger().warning("Cannot write stacks.log: " + e.getMessage());
+            plugin.getLogger().warning(clre20.tickBlade.config.ConsoleText.t("file-write-failed", "file", "stacks.log", "reason", e.getMessage()));
         }
     }
 
