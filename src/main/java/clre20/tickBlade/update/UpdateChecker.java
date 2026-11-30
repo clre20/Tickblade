@@ -1,21 +1,12 @@
 package clre20.tickBlade.update;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 /**
  * 向 GitHub Releases 檢查最新正式版本。
- * 結果快取 10 分鐘；不定時輪詢；只用一條背景執行緒。
+ * 讀 github.com/&lt;repo&gt;/releases/latest 的轉址（不走 API，不受每小時 60 次限制）。
+ * 結果快取 10 分鐘；不定時輪詢；查詢時才用一條虛擬執行緒，沒有常駐執行緒。
  */
 public final class UpdateChecker {
 
@@ -25,21 +16,11 @@ public final class UpdateChecker {
     public record Result(State state, String latest, String url, String reasonKey, int code) {
     }
 
-    private static final String API = "https://api.github.com/repos/clre20/TickBlade/releases/latest";
+    private static final String REPO = "clre20/TickBlade";
     private static final String PAGE = "https://github.com/clre20/TickBlade/releases/latest";
     private static final long CACHE_MS = 10 * 60 * 1000L;
 
     private final String currentVersion;
-    private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "TickBlade-UpdateChecker");
-        t.setDaemon(true);
-        return t;
-    });
-    private final HttpClient client = HttpClient.newBuilder()
-            .executor(executor)
-            .connectTimeout(Duration.ofSeconds(10))
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .build();
 
     private volatile Result cached;
     private volatile long cachedAt;
@@ -63,14 +44,8 @@ public final class UpdateChecker {
         Result c = cached();
         if (c != null) return CompletableFuture.completedFuture(c);
         if (inFlight != null && !inFlight.isDone()) return inFlight;
-        HttpRequest req = HttpRequest.newBuilder(URI.create(API))
-                .timeout(Duration.ofSeconds(15))
-                .header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "TickBlade/" + currentVersion)
-                .GET().build();
-        inFlight = client.sendAsync(req, HttpResponse.BodyHandlers.ofString())
-                .thenApply(this::parse)
-                .exceptionally(e -> new Result(State.FAILED, null, PAGE, "version.reason-network", 0))
+        inFlight = UpdateLookup.latest(REPO, "TickBlade/" + currentVersion)
+                .handle(this::toResult)
                 .thenApply(r -> {
                     cached = r;
                     cachedAt = System.currentTimeMillis();
@@ -79,33 +54,20 @@ public final class UpdateChecker {
         return inFlight;
     }
 
-    private Result parse(HttpResponse<String> resp) {
-        if (resp.statusCode() == 404) return new Result(State.FAILED, null, PAGE, "version.reason-no-release", 404);
-        if (resp.statusCode() != 200) return new Result(State.FAILED, null, PAGE, "version.reason-http", resp.statusCode());
-        try {
-            JsonObject o = JsonParser.parseString(resp.body()).getAsJsonObject();
-            String tag = strip(o.get("tag_name").getAsString());
-            String url = o.has("html_url") ? o.get("html_url").getAsString() : PAGE;
-            if (!url.startsWith("https://github.com/")) url = PAGE;
-            int cmp = compare(tag, currentVersion);
-            State s = cmp > 0 ? State.NEWER : cmp == 0 ? State.LATEST : State.DEV;
-            return new Result(s, tag, url, null, 200);
-        } catch (RuntimeException e) {
-            return new Result(State.FAILED, null, PAGE, "version.reason-http", resp.statusCode());
-        }
+    private Result toResult(String tag, Throwable err) {
+        if (err != null) return new Result(State.FAILED, null, PAGE, "version.reason-network", 0);
+        if (tag == null) return new Result(State.FAILED, null, PAGE, "version.reason-no-release", 404);
+        int cmp = compare(tag, currentVersion);
+        State st = cmp > 0 ? State.NEWER : cmp == 0 ? State.LATEST : State.DEV;
+        return new Result(st, tag, "https://github.com/" + REPO + "/releases/tag/v" + tag, null, 200);
     }
 
     public String currentVersion() {
         return currentVersion;
     }
 
+    /** 沒有常駐執行緒，不需要關閉。 */
     public void shutdown() {
-        executor.shutdownNow();
-        try {
-            executor.awaitTermination(2, TimeUnit.SECONDS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
     }
 
     static String strip(String v) {

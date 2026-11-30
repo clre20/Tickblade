@@ -65,6 +65,8 @@ public final class AiPauser implements Listener {
     private BukkitTask scanTask;
     private BukkitTask workTask;
     private final List<WorldSnapshot> pending = new ArrayList<>();
+    /** 這一輪還沒拍快照的世界：每 tick 最多拍一個，避免同一 tick 對所有世界取實體造成尖峰 */
+    private final java.util.ArrayDeque<java.util.UUID> toSnapshot = new java.util.ArrayDeque<>();
     private int worldIdx;
     private int entityIdx;
     private long tick;
@@ -102,6 +104,7 @@ public final class AiPauser implements Listener {
         scanTask = null;
         workTask = null;
         pending.clear();
+        toSnapshot.clear();
     }
 
     /** 關服或停用：恢復所有已載入的被暫停生物 */
@@ -115,27 +118,36 @@ public final class AiPauser implements Listener {
 
     private void beginScan() {
         tick = plugin.getServer().getCurrentTick();
-        if (!pending.isEmpty()) return; // 上一輪還沒處理完
+        if (!pending.isEmpty() || !toSnapshot.isEmpty()) return; // 上一輪還沒處理完
         // 清掉過期的喚醒紀錄
         wakeUntil.values().removeIf(t -> t <= tick);
         sleepAttempt.values().removeIf(a -> tick - a[1] > 48000);
         Settings s = plugin.settings();
+        // 這裡只排隊，快照在 work() 裡每 tick 拍一個世界
         for (World w : plugin.getServer().getWorlds()) {
-            if (!s.aiWorld(w.getName())) continue;
-            WorldSnapshot snap = WorldSnapshot.take(w, s.crowdRadius);
-            if (snap.size() > 0) pending.add(snap);
+            if (s.aiWorld(w.getName())) toSnapshot.add(w.getUID());
         }
         worldIdx = 0;
         entityIdx = 0;
         curCrowd = 0;
         curConfined = 0;
-        if (pending.isEmpty()) finishScan();
+        if (toSnapshot.isEmpty()) finishScan();
     }
 
     private void work() {
-        if (pending.isEmpty()) return;
+        if (pending.isEmpty() && toSnapshot.isEmpty()) return;
         tick = plugin.getServer().getCurrentTick();
         Settings s = plugin.settings();
+        // 已排隊的快照都處理完了：這個 tick 只拍下一個世界的快照，下個 tick 再處理
+        if (worldIdx >= pending.size() && !toSnapshot.isEmpty()) {
+            World w = plugin.getServer().getWorld(toSnapshot.poll());
+            if (w != null) {
+                WorldSnapshot snap = WorldSnapshot.take(w, s.crowdRadius);
+                if (snap.size() > 0) pending.add(snap);
+            }
+            if (toSnapshot.isEmpty() && worldIdx >= pending.size()) finishScan();
+            return;
+        }
         long deadline = System.nanoTime() + (long) (s.aiMaxMsPerTick * 1_000_000L);
         while (worldIdx < pending.size()) {
             WorldSnapshot snap = pending.get(worldIdx);
@@ -146,7 +158,7 @@ public final class AiPauser implements Listener {
             worldIdx++;
             entityIdx = 0;
         }
-        finishScan();
+        if (toSnapshot.isEmpty()) finishScan();
     }
 
     private void finishScan() {

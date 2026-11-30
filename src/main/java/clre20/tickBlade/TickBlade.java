@@ -107,7 +107,7 @@ public final class TickBlade extends JavaPlugin implements Listener {
 
         getLogger().info(messages.console("console.enabled", "version", getPluginMeta().getVersion()));
         if (getServer().getPluginManager().isPluginEnabled("HttpHub") && clre20.httpHub.api.HttpHubAPI.isAvailable()) {
-            clre20.httpHub.api.HttpHubAPI.registerUpdateCheck(this, "clre20/TickBlade", getPluginMeta().getVersion(), "tickblade.version", null);
+            if (settings.updateOnStartup) clre20.httpHub.api.HttpHubAPI.registerUpdateCheck(this, "clre20/TickBlade", getPluginMeta().getVersion(), "tickblade.version", null);
         } else if (settings.updateOnStartup) {
             updateChecker.check().thenAccept(this::logUpdate);
         }
@@ -191,7 +191,9 @@ public final class TickBlade extends JavaPlugin implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
-        if (!settings.updateNotifyJoin || !p.hasPermission(PERM_VERSION)) return;
+        // 有 HttpHub 時由它統一提醒，避免重複；關閉檢查更新時也不提醒
+        if (!settings.updateNotifyJoin || !settings.updateOnStartup || !p.hasPermission(PERM_VERSION)
+                || getServer().getPluginManager().isPluginEnabled("HttpHub")) return;
         UUID id = p.getUniqueId();
         getServer().getScheduler().runTaskLater(this, () -> {
             Player pl = getServer().getPlayer(id);
