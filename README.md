@@ -4,7 +4,6 @@
 
 支援 Paper 1.21.11、26.1.x～26.3（Purpur 等 Paper 分支理論上相容；Foliage 的單執行緒模式可用，堆疊擷取會自動改盯實際跑 tick 的執行緒；不支援 Spigot、Folia）。1.21.11 需要 Java 21 以上，26.x 伺服器需要 Java 25。
 
-
 > **版本檢查提示**：若伺服器有安裝 [HttpHub](https://github.com/clre20/HttpHub)，本插件自動由 HttpHub 集中處理版本檢查與管理員登入通知，避免各插件自開連線與背景執行緒。
 
 ## 功能
@@ -149,17 +148,17 @@
 | `ai-pause.wake.villager-threat-radius` | 附近幾格內有威脅時喚醒村民（0 = 關閉） |
 | `ai-pause.hostile-target-radius` | 被困住的敵對生物，幾格內有可攻擊目標就不暫停（0 = 被困住的敵對生物一律不暫停） |
 | `ai-pause.excluded-types` | 永遠不暫停的生物種類 |
+| `update-checker.check-on-startup` / `notify-on-join` | 啟動時在背景檢查更新／有新版本時，具備 `tickblade.version` 的玩家登入 3 秒後收到提醒 |
 
 ---
 
-# TickBlade (English)
-
-
-> **Update Checker**: When [HttpHub](https://github.com/clre20/HttpHub) is installed, update checks and operator login alerts are handled centrally by HttpHub via virtual threads, preventing redundant background connections.
+# TickBlade
 
 Identify sources of server lag, fix mobs that pile up because they never despawn, automatically shed load when MSPT gets too high, and pause the AI of crowded or trapped mobs, all while keeping vanilla mechanics such as villager trading, restocking, and sheep wool regrowth.
 
-Compatible with Paper 1.21.11 and 26.1.x–26.3 (Paper forks such as Purpur should work; Spigot and Folia are not supported). Paper 1.21.11 requires Java 21 or newer; 26.x servers require Java 25.
+Compatible with Paper 1.21.11 and 26.1.x–26.3 (Paper forks such as Purpur should work; Foliage's single-thread mode works, and stack capture follows the thread that actually runs the tick; Spigot and Folia are not supported). Paper 1.21.11 requires Java 21 or newer; 26.x servers require Java 25.
+
+> **Update Checker**: When [HttpHub](https://github.com/clre20/HttpHub) is installed, update checks and admin join notices are handled centrally by HttpHub, so each plugin doesn't open its own connections and background threads.
 
 ## Features
 
@@ -313,3 +312,4 @@ Base command: `/tickblade` (alias: `/tickb`).
 | `ai-pause.wake.villager-threat-radius` | Range in blocks within which a threat wakes villagers so they can flee (`0` = off) |
 | `ai-pause.hostile-target-radius` | Trapped hostiles stay active if a target is within this range (`0` = trapped hostiles are never paused) |
 | `ai-pause.excluded-types` | Mob types that are never paused |
+| `update-checker.check-on-startup` / `notify-on-join` | Check for updates in the background on start / players with `tickblade.version` get a notice 3 seconds after joining when a new version is out |
