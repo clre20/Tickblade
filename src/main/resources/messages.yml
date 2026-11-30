@@ -261,3 +261,6 @@ console:
   shedding-lowered: "降載等級 {from} → {to}（平均 {mspt} ms）"
   ai-restored: "已恢復 {count} 隻生物的 AI"
   unknown-type: "{section} 裡的生物種類「{type}」不存在，已略過"
+  stack-report-header: "  tick 已卡 {ms} ms（這次卡頓第 {nth} 次擷取）  players={players}"
+  stack-report-where: "  可能來源：{where}"
+  stack-report-more: "    ...（還有 {count} 層）"

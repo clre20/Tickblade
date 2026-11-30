@@ -300,12 +300,12 @@ public final class StackCapture implements Listener {
 
         StringBuilder sb = new StringBuilder(2048);
         sb.append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()))
-                .append("  tick 已卡 ").append(ms).append(" ms（這次卡頓第 ").append(nth).append(" 次擷取）")
-                .append("  players=").append(plugin.getServer().getOnlinePlayers().size()).append('\n')
-                .append("  可能來源：").append(where).append('\n');
+                .append(plugin.messages().console("console.stack-report-header", "ms", ms, "nth", nth,
+                        "players", plugin.getServer().getOnlinePlayers().size())).append('\n')
+                .append(plugin.messages().console("console.stack-report-where", "where", where)).append('\n');
         int n = Math.min(stack.length, s.stackMaxFrames);
         for (int i = 0; i < n; i++) sb.append("    at ").append(stack[i]).append('\n');
-        if (stack.length > n) sb.append("    ...（還有 ").append(stack.length - n).append(" 層）\n");
+        if (stack.length > n) sb.append(plugin.messages().console("console.stack-report-more", "count", stack.length - n)).append('\n');
         sb.append('\n');
         synchronized (pending) {
             if (pending.size() < MAX_PENDING) pending.add(sb.toString());
